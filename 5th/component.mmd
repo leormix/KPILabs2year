@@ -1,0 +1,42 @@
+flowchart TD
+    %% Зовнішній актор
+    User([Покупець]) --> UI
+
+    %% Межа системи
+    subgraph SystemBoundary ["SkateShop Platform"]
+        UI[UI / Web & Mobile]
+
+        API[API Gateway]
+
+        subgraph CoreServices ["Бізнес-сервіси"]
+            CatalogSvc[Catalog Service]
+            OrderSvc[Order Service]
+            InvSvc[Inventory Service]
+            PaySvc[Payment Service]
+            NotifySvc[Notification Service]
+        end
+
+        DAL[Data Access Layer]
+        DB[(Database)]
+
+        UI -- "REST" --> API
+        API -- "gRPC" --> CatalogSvc
+        API -- "gRPC" --> OrderSvc
+        
+        OrderSvc -- "gRPC" --> InvSvc
+        OrderSvc -- "gRPC" --> PaySvc
+        
+        CatalogSvc -- "SQL" --> DAL
+        OrderSvc -- "SQL" --> DAL
+        InvSvc -- "SQL" --> DAL
+        PaySvc -- "SQL" --> DAL
+        NotifySvc -- "SQL" --> DAL
+        DAL -- "TCP" --> DB
+    end
+
+    PaySvc -- "HTTPS (Required)" --> PayGW[Payment Gateway]
+    OrderSvc -- "HTTPS (Required)" --> Shipping[Shipping API]
+    NotifySvc -- "SMTP/API (Required)" --> SMS[Email / SMS Provider]
+
+    classDef external fill:#f9f,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5;
+    class PayGW,Shipping,SMS external;
