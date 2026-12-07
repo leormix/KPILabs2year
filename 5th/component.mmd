@@ -1,42 +1,55 @@
 flowchart TD
-    %% Зовнішній актор
-    User([Покупець]) --> UI
+    User(["Покупець"])
 
-    %% Межа системи
-    subgraph SystemBoundary ["SkateShop Platform"]
-        UI[UI / Web & Mobile]
+    subgraph SystemBoundary["SkateShop Platform"]
+        direction TB
+        UI["UI / Web & Mobile"]
+        API["API Gateway"]
 
-        API[API Gateway]
-
-        subgraph CoreServices ["Бізнес-сервіси"]
-            CatalogSvc[Catalog Service]
-            OrderSvc[Order Service]
-            InvSvc[Inventory Service]
-            PaySvc[Payment Service]
-            NotifySvc[Notification Service]
+        subgraph CoreServices["Бізнес-сервіси"]
+            direction TB
+            CatalogSvc["Catalog Service"]
+            OrderSvc["Order Service"]
+            InvSvc["Inventory Service"]
+            PaySvc["Payment Service"]
+            NotifySvc["Notification Service"]
         end
 
-        DAL[Data Access Layer]
-        DB[(Database)]
+        DAL["Data Access Layer"]
+        DB[("Database")]
 
-        UI -- "REST" --> API
-        API -- "gRPC" --> CatalogSvc
-        API -- "gRPC" --> OrderSvc
-        
-        OrderSvc -- "gRPC" --> InvSvc
-        OrderSvc -- "gRPC" --> PaySvc
-        
-        CatalogSvc -- "SQL" --> DAL
-        OrderSvc -- "SQL" --> DAL
-        InvSvc -- "SQL" --> DAL
-        PaySvc -- "SQL" --> DAL
-        NotifySvc -- "SQL" --> DAL
-        DAL -- "TCP" --> DB
+        User -->|"HTTPS / UI"| UI
+        UI -->|"REST (Requires I_REST_API)"| API
+
+        API -->|"gRPC"| CatalogSvc
+        API -->|"gRPC"| OrderSvc
+
+        CatalogSvc -->|"gRPC (Check Stock)"| InvSvc
+        OrderSvc -->|"gRPC"| InvSvc
+        OrderSvc -->|"gRPC"| PaySvc
+        OrderSvc -->|"gRPC / Event"| NotifySvc
+
+        CatalogSvc -->|"SQL (Requires I_SQL_Connection)"| DAL
+        OrderSvc -->|"SQL (Requires I_SQL_Connection)"| DAL
+        InvSvc -->|"SQL (Requires I_SQL_Connection)"| DAL
+        PaySvc -->|"SQL (Requires I_SQL_Connection)"| DAL
+        NotifySvc -->|"SQL (Requires I_SQL_Connection)"| DAL
+
+        DAL -->|"TCP / SQL"| DB
     end
 
-    PaySvc -- "HTTPS (Required)" --> PayGW[Payment Gateway]
-    OrderSvc -- "HTTPS (Required)" --> Shipping[Shipping API]
-    NotifySvc -- "SMTP/API (Required)" --> SMS[Email / SMS Provider]
+    PayGW["Payment Gateway"]
+    Shipping["Shipping API"]
+    SMS["Email / SMS Provider"]
 
-    classDef external fill:#f9f,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5;
+    PaySvc -.->|"HTTPS (Requires I_Payment_API)"| PayGW
+    OrderSvc -.->|"HTTPS (Requires I_Shipping_API)"| Shipping
+    NotifySvc -.->|"SMTP/API (Requires I_Notification_API)"| SMS
+
+    classDef external fill:#2b1b2e,stroke:#e879f9,stroke-width:2px,stroke-dasharray:5 5,color:#fdf4ff;
+    classDef boundary fill:#111827,stroke:#38bdf8,stroke-width:2px,color:#f8fafc;
+    classDef subbox fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc;
+
     class PayGW,Shipping,SMS external;
+    class SystemBoundary boundary;
+    class CoreServices subbox;
